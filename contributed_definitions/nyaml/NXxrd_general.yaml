@@ -1,0 +1,555 @@
+\category: application
+\doc: |
+  X-ray diffraction measurements with point, linear, area or energy-resolving detectors.
+  Store one measurement per entry. A measurement can contain coupled scans, a series of
+  frames or multiple detector signals. Prefer separate files for independent measurements.
+  
+  Keep acquired data available and store optional processing results in the same entry.
+  Use the original measurement view as the entry default when a default is supplied.
+\type: group
+NXxrd_general(NXobject):
+  (NXentry):
+    \@default:
+      \type: NX_CHAR
+      \exists: optional
+      \doc: |
+        Name of the child :ref:`NXdata` group that provides the primary measurement view.
+    definition(NX_CHAR):
+      \doc: |
+        Application definition to which this entry conforms.
+      \enumeration: [NXxrd_general]
+    start_time(NX_DATE_TIME):
+      \exists: optional
+      \doc: |
+        Start of the measurement and time origin for the elapsed time axis.
+    method(NX_CHAR):
+      \exists: optional
+      \doc: |
+        Primary measurement method. This provisional vocabulary is open to additional
+        methods. Set ``@custom`` to true when using a label outside the enumeration.
+        The axes and geometry describe the acquisition when several labels could apply.
+      \@panet_id:
+        \type: NX_CHAR
+        \exists: optional
+        \doc: |
+          Optional URI of the corresponding PaNET technique term.
+      \enumeration:
+        \open: true
+        \items: [Powder XRD, Grazing incidence XRD, Rocking curve, Coupled angular scan, Reciprocal space mapping, Pole figure, Energy-dispersive XRD, Resonant XRD, In situ XRD]
+    (NXinstrument):
+      \exists: optional
+      diffractometer(NXtransformations):
+        \exists: optional
+        
+        # Discuss with Carsten which geometry and calibration details are available
+        # in instrument exports or separate calibration files.
+        \doc: |
+          Shared goniometer transformation chains in the NeXus coordinate convention.
+          Point each component's ``depends_on`` field to the end of its own chain.
+          Use links for measured axes shared with :ref:`NXdata`.
+      (NXbeam):
+        \exists: optional
+        \doc: |
+          Incident beam at the sample.
+        incident_energy(NX_FLOAT):
+          \unit: NX_ENERGY
+          \exists: optional
+          \doc: |
+            Nominal photon energy at the sample, scalar for a fixed energy or an
+            array for a scan. Link the array as an incident energy axis when it spans
+            dimensions of the measured signal.
+        incident_wavelength(NX_FLOAT):
+          \unit: NX_WAVELENGTH
+          \exists: optional
+          
+          # Check with Carsten which exports provide wavelength or energy and
+          # whether readers should convert between them.
+          \doc: |
+            Wavelength of the incident beam at the sample, when supplied by the measurement.
+        energy_distribution(NXdata):
+          \exists: optional
+          \doc: |
+            A simultaneous distribution of incident photon energies, such as
+            characteristic emission lines or a white beam. This provisional layout
+            keeps simultaneous components distinct from scan points and allows
+            dimensionless relative weights.
+          \@signal:
+            \type: NX_CHAR
+            \enumeration: [weights]
+          \@axes:
+            \type: NX_CHAR
+            \doc: |
+              Use ``incident_energy`` as the single axis.
+          incident_energy(NX_FLOAT):
+            \unit: NX_ENERGY
+            \doc: |
+              Photon energy at the center of each component or bin.
+          weights(NX_NUMBER):
+            \unit: NX_UNITLESS
+            \doc: |
+              One nonnegative relative weight for each value in the ``incident_energy`` axis.
+      (NXdetector):
+        \exists: ['min', '0', 'max', 'unbounded']
+        \doc: |
+          Describe each contributing detector separately. For a detector with several
+          readout dimensions, follow the order from slow scan dimensions to fast
+          pixel or energy dimensions.
+        data(NX_NUMBER):
+          \unit: NX_ANY
+          \exists: optional
+          \doc: |
+            Acquired values from this detector. Prefer storing the array here and
+            linking to it from the measurement view. Use units appropriate to the
+            recorded values, such as counts or counts per second.
+          
+          # Discuss with Carsten how consistently readers can provide counts/s
+          # and when total scan duration can substitute for actual counting time.
+        depends_on(NX_CHAR):
+          \exists: optional
+        x_pixel_size(NX_FLOAT):
+          \unit: NX_LENGTH
+          \exists: optional
+        y_pixel_size(NX_FLOAT):
+          \unit: NX_LENGTH
+          \exists: optional
+        beam_center_x(NX_FLOAT):
+          \unit: NX_LENGTH
+          \exists: optional
+        beam_center_y(NX_FLOAT):
+          \unit: NX_LENGTH
+          \exists: optional
+        (NXdetector_module):
+          \exists: ['min', '0', 'max', 'unbounded']
+          \doc: |
+            Calibrated module geometry and layout within the detector array.
+    (NXsample):
+      \exists: optional
+      \doc: |
+        Sample and its experimental conditions. Use the existing sample environment and
+        log groups for quantities recorded independently of the detector acquisition.
+      depends_on(NX_CHAR):
+        \exists: optional
+      temperature(NX_FLOAT):
+        \unit: NX_TEMPERATURE
+        \exists: optional
+        \doc: |
+          Sample temperature as a constant value or an array aligned with the acquisition.
+      pressure(NX_FLOAT):
+        \unit: NX_PRESSURE
+        \exists: optional
+        \doc: |
+          Sample pressure as a constant value or an array aligned with the acquisition.
+      
+      # die rolle von verkippug des incidence vs verkippug der probe ist mir noch nciht klar, da ja beides möglich ist
+    (NXdata):
+      \exists: ['min', '1', 'max', 'unbounded']
+      \doc: |
+        A view of the original measurement. Additional groups may describe different
+        detectors with independent signals or axes. Store shared datasets once and link
+        them into each view. When the instrument payload is unavailable, the measurement
+        view may hold the signal directly.
+        
+        For an axis, use ``axes`` and ``AXISNAME_indices`` as specified by :ref:`NXdata`.
+        Alternate and coupled axes may span the same signal dimension. An irregular scan
+        may use one dimension for a point list and attach several coordinates to it.
+      \@signal:
+        \type: NX_CHAR
+        \enumeration: [data]
+      \@axes:
+        \type: NX_CHAR
+        \exists: optional
+      \@AXISNAME_indices:
+        \type: NX_INT
+        \nameType: partial
+        \exists: optional
+      data(NX_NUMBER):
+        \unit: NX_ANY
+        \doc: |
+          Measured diffraction signal of variable rank.
+      two_theta(NX_NUMBER):
+        \unit: NX_ANGLE
+        \exists: optional
+        \doc: |
+          Scattering angle between the incident and outgoing beam directions.
+          Link a detector polar angle here only if it represents this angle.
+      omega(NX_NUMBER):
+        \unit: NX_ANGLE
+        \exists: optional
+        \doc: |
+          Goniometer angle of the sample rocking axis.
+      chi(NX_NUMBER):
+        \unit: NX_ANGLE
+        \exists: optional
+        \doc: |
+          Goniometer angle of the sample tilt axis conventionally called chi.
+      phi(NX_NUMBER):
+        \unit: NX_ANGLE
+        \exists: optional
+        \doc: |
+          Goniometer angle of the sample azimuth axis conventionally called phi.
+      incident_angle(NX_NUMBER):
+        \unit: NX_ANGLE
+        \exists: optional
+        \doc: |
+          Grazing angle between the incident beam and the sample surface plane.
+      exit_angle(NX_NUMBER):
+        \unit: NX_ANGLE
+        \exists: optional
+        \doc: |
+          Grazing angle between the outgoing beam and the sample surface plane.
+      incident_energy(NX_FLOAT):
+        \unit: NX_ENERGY
+        \exists: optional
+        \doc: |
+          Incident photon energy associated with the scan points.
+      detected_energy(NX_NUMBER):
+        \unit: NX_ENERGY
+        \exists: optional
+        \doc: |
+          Calibrated photon energy coordinates or bin edges of the detector readout.
+      time(NX_NUMBER):
+        \unit: NX_TIME
+        \exists: optional
+        \doc: |
+          Elapsed time of each acquisition relative to the entry start time.
+      temperature(NX_NUMBER):
+        \unit: NX_TEMPERATURE
+        \exists: optional
+        \doc: |
+          Link to the sample temperature array when used as a coordinate of the signal.
+      pressure(NX_NUMBER):
+        \unit: NX_PRESSURE
+        \exists: optional
+        \doc: |
+          Link to the sample pressure array when used as a coordinate of the signal.
+      AXISNAME(NX_CHAR_OR_NUMBER):
+        \nameType: any
+        \exists: optional
+        \doc: |
+          Additional coordinates, such as pixel indices, sample positions or motor
+          positions. Include units for physical quantities and specify the reference
+          frame where the coordinate depends on one.
+    (NXprocess):
+      \exists: ['min', '0', 'max', 'unbounded']
+      \doc: |
+        Optional processing steps within this measurement. Record the program and version
+        using :ref:`NXprocess` fields and use :ref:`NXparameters` for processing settings.
+        Each step can reference measured data or the results of an earlier step.
+      input_data(NX_CHAR):
+        \doc: |
+          Provisional reference convention. Store one absolute HDF5 path or an array
+          of paths within this file to input datasets or :ref:`NXdata` groups. Refer to
+          the actual inputs, including any earlier result used by this step.
+      results(NXdata):
+        \doc: |
+          Result of this step. If only coordinates change, link the original signal
+          as ``data``. An interpolated or reduced signal uses its own dataset.
+        \@signal:
+          \type: NX_CHAR
+          \enumeration: [data]
+        \@axes:
+          \type: NX_CHAR
+          \exists: optional
+        \@AXISNAME_indices:
+          \type: NX_INT
+          \nameType: partial
+          \exists: optional
+        data(NX_NUMBER):
+          \unit: NX_ANY
+        two_theta(NX_NUMBER):
+          \unit: NX_ANGLE
+          \exists: optional
+          \doc: |
+            Derived scattering angle between the incident and outgoing beam directions.
+        q_norm(NX_NUMBER):
+          \unit: NX_WAVENUMBER
+          \exists: optional
+          \doc: |
+            Magnitude of the elastic scattering vector.
+        q_parallel(NX_NUMBER):
+          \unit: NX_WAVENUMBER
+          \exists: optional
+          \doc: |
+            Signed projection of the scattering vector along the stated in-plane
+            direction of the sample. Record the direction in the process parameters.
+        q_perpendicular(NX_NUMBER):
+          \unit: NX_WAVENUMBER
+          \exists: optional
+          \doc: |
+            Signed component along the stated sample surface normal. Record the
+            normal and sign convention in the process parameters.
+        AXISNAME(NX_CHAR_OR_NUMBER):
+          \nameType: any
+          \exists: optional
+
+# ++++++++++++++++++++++++++++++++++ SHA HASH ++++++++++++++++++++++++++++++++++
+# 07e80f31284844e329b9a4cd7b916370cb227d73d6c15c89738ce7bd0ff18cd6
+# <?xml version="1.0" encoding="UTF-8"?>
+# <?xml-stylesheet type="text/xsl" href="nxdlformat.xsl" ?>
+# <!--
+# # NeXus - Neutron and X-ray Common Data Format
+# #
+# # Copyright (C) 2026 NeXus International Advisory Committee (NIAC)
+# #
+# # This library is free software; you can redistribute it and/or
+# # modify it under the terms of the GNU Lesser General Public
+# # License as published by the Free Software Foundation; either
+# # version 3 of the License, or (at your option) any later version.
+# #
+# # This library is distributed in the hope that it will be useful,
+# # but WITHOUT ANY WARRANTY; without even the implied warranty of
+# # MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU
+# # Lesser General Public License for more details.
+# #
+# # You should have received a copy of the GNU Lesser General Public
+# # License along with this library; if not, write to the Free Software
+# # Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+# #
+# # For further information, see http://www.nexusformat.org
+# -->
+# <definition xmlns="http://definition.nexusformat.org/nxdl/3.1"
+#     xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+#     xsi:schemaLocation="http://definition.nexusformat.org/nxdl/3.1 ../nxdl.xsd"
+#     name="NXxrd_general" extends="NXobject" type="group" category="application">
+#     <doc>
+#         X-ray diffraction measurements with point, linear, area or energy-resolving detectors.
+#         Store one measurement per entry. A measurement can contain coupled scans, a series of
+#         frames or multiple detector signals. Prefer separate files for independent measurements.
+# 
+#         Keep acquired data available and store optional processing results in the same entry.
+#         Use the original measurement view as the entry default when a default is supplied.
+#     </doc>
+#     <group type="NXentry">
+#         <attribute name="default" type="NX_CHAR" optional="true">
+#             <doc>Name of the child :ref:`NXdata` group that provides the primary measurement view.</doc>
+#         </attribute>
+#         <field name="definition" type="NX_CHAR">
+#             <doc>Application definition to which this entry conforms.</doc>
+#             <enumeration>
+#                 <item value="NXxrd_general"/>
+#             </enumeration>
+#         </field>
+#         <field name="start_time" type="NX_DATE_TIME" optional="true">
+#             <doc>Start of the measurement and time origin for the elapsed time axis.</doc>
+#         </field>
+#         <field name="method" type="NX_CHAR" optional="true">
+#             <doc>
+#                 Primary measurement method. This provisional vocabulary is open to additional
+#                 methods. Set ``@custom`` to true when using a label outside the enumeration.
+#                 The axes and geometry describe the acquisition when several labels could apply.
+#             </doc>
+#             <attribute name="panet_id" type="NX_CHAR" optional="true">
+#                 <doc>Optional URI of the corresponding PaNET technique term.</doc>
+#             </attribute>
+#             <enumeration open="true">
+#                 <item value="Powder XRD"/>
+#                 <item value="Grazing incidence XRD"/>
+#                 <item value="Rocking curve"/>
+#                 <item value="Coupled angular scan"/>
+#                 <item value="Reciprocal space mapping"/>
+#                 <item value="Pole figure"/>
+#                 <item value="Energy-dispersive XRD"/>
+#                 <item value="Resonant XRD"/>
+#                 <item value="In situ XRD"/>
+#             </enumeration>
+#         </field>
+#         <group type="NXinstrument" optional="true">
+#             <group name="diffractometer" type="NXtransformations" optional="true">
+#                 <!-- Discuss with Carsten which geometry and calibration details are available
+#                      in instrument exports or separate calibration files. -->
+#                 <doc>
+#                     Shared goniometer transformation chains in the NeXus coordinate convention.
+#                     Point each component's ``depends_on`` field to the end of its own chain.
+#                     Use links for measured axes shared with :ref:`NXdata`.
+#                 </doc>
+#             </group>
+#             <group type="NXbeam" optional="true">
+#                 <doc>Incident beam at the sample.</doc>
+#                 <field name="incident_energy" type="NX_FLOAT" units="NX_ENERGY" optional="true">
+#                     <doc>
+#                         Nominal photon energy at the sample, scalar for a fixed energy or an
+#                         array for a scan. Link the array as an incident energy axis when it spans
+#                         dimensions of the measured signal.
+#                     </doc>
+#                 </field>
+#                 <field name="incident_wavelength" type="NX_FLOAT" units="NX_WAVELENGTH" optional="true">
+#                     <!-- Check with Carsten which exports provide wavelength or energy and
+#                          whether readers should convert between them. -->
+#                     <doc>Wavelength of the incident beam at the sample, when supplied by the measurement.</doc>
+#                 </field>
+#                 <group name="energy_distribution" type="NXdata" optional="true">
+#                     <doc>
+#                         A simultaneous distribution of incident photon energies, such as
+#                         characteristic emission lines or a white beam. This provisional layout
+#                         keeps simultaneous components distinct from scan points and allows
+#                         dimensionless relative weights.
+#                     </doc>
+#                     <attribute name="signal" type="NX_CHAR">
+#                         <enumeration>
+#                             <item value="weights"/>
+#                         </enumeration>
+#                     </attribute>
+#                     <attribute name="axes" type="NX_CHAR">
+#                         <doc>Use ``incident_energy`` as the single axis.</doc>
+#                     </attribute>
+#                     <field name="incident_energy" type="NX_FLOAT" units="NX_ENERGY">
+#                         <doc>Photon energy at the center of each component or bin.</doc>
+#                     </field>
+#                     <field name="weights" type="NX_NUMBER" units="NX_UNITLESS">
+#                         <doc>One nonnegative relative weight for each value in the ``incident_energy`` axis.</doc>
+#                     </field>
+#                 </group>
+#             </group>
+#             <group type="NXdetector" minOccurs="0" maxOccurs="unbounded">
+#                 <doc>
+#                     Describe each contributing detector separately. For a detector with several
+#                     readout dimensions, follow the order from slow scan dimensions to fast
+#                     pixel or energy dimensions.
+#                 </doc>
+#                 <field name="data" type="NX_NUMBER" units="NX_ANY" optional="true">
+#                     <doc>
+#                         Acquired values from this detector. Prefer storing the array here and
+#                         linking to it from the measurement view. Use units appropriate to the
+#                         recorded values, such as counts or counts per second.
+#                     </doc>
+#                     <!-- Discuss with Carsten how consistently readers can provide counts/s
+#                          and when total scan duration can substitute for actual counting time. -->
+#                 </field>
+#                 <field name="depends_on" type="NX_CHAR" optional="true"/>
+#                 <field name="x_pixel_size" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
+#                 <field name="y_pixel_size" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
+#                 <field name="beam_center_x" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
+#                 <field name="beam_center_y" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
+#                 <group type="NXdetector_module" minOccurs="0" maxOccurs="unbounded">
+#                     <doc>Calibrated module geometry and layout within the detector array.</doc>
+#                 </group>
+#             </group>
+#         </group>
+#         <group type="NXsample" optional="true">
+#             <doc>
+#                 Sample and its experimental conditions. Use the existing sample environment and
+#                 log groups for quantities recorded independently of the detector acquisition.
+#             </doc>
+#             <field name="depends_on" type="NX_CHAR" optional="true"/>
+#             <field name="temperature" type="NX_FLOAT" units="NX_TEMPERATURE" optional="true">
+#                 <doc>Sample temperature as a constant value or an array aligned with the acquisition.</doc>
+#             </field>
+#             <field name="pressure" type="NX_FLOAT" units="NX_PRESSURE" optional="true">
+#                 <doc>Sample pressure as a constant value or an array aligned with the acquisition.</doc>
+#             </field>
+#             <!-- die rolle von verkippug des incidence vs verkippug der probe ist mir noch nciht klar, da ja beides möglich ist-->
+#         </group>
+#         <group type="NXdata" minOccurs="1" maxOccurs="unbounded">
+#             <doc>
+#                 A view of the original measurement. Additional groups may describe different
+#                 detectors with independent signals or axes. Store shared datasets once and link
+#                 them into each view. When the instrument payload is unavailable, the measurement
+#                 view may hold the signal directly.
+# 
+#                 For an axis, use ``axes`` and ``AXISNAME_indices`` as specified by :ref:`NXdata`.
+#                 Alternate and coupled axes may span the same signal dimension. An irregular scan
+#                 may use one dimension for a point list and attach several coordinates to it.
+#             </doc>
+#             <attribute name="signal" type="NX_CHAR">
+#                 <enumeration>
+#                     <item value="data"/>
+#                 </enumeration>
+#             </attribute>
+#             <attribute name="axes" type="NX_CHAR" optional="true"/>
+#             <attribute name="AXISNAME_indices" type="NX_INT" nameType="partial" optional="true"/>
+#             <field name="data" type="NX_NUMBER" units="NX_ANY">
+#                 <doc>Measured diffraction signal of variable rank.</doc>
+#             </field>
+#             <field name="two_theta" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+#                 <doc>
+#                     Scattering angle between the incident and outgoing beam directions.
+#                     Link a detector polar angle here only if it represents this angle.
+#                 </doc>
+#             </field>
+#             <field name="omega" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+#                 <doc>Goniometer angle of the sample rocking axis.</doc>
+#             </field>
+#             <field name="chi" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+#                 <doc>Goniometer angle of the sample tilt axis conventionally called chi.</doc>
+#             </field>
+#             <field name="phi" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+#                 <doc>Goniometer angle of the sample azimuth axis conventionally called phi.</doc>
+#             </field>
+#             <field name="incident_angle" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+#                 <doc>Grazing angle between the incident beam and the sample surface plane.</doc>
+#             </field>
+#             <field name="exit_angle" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+#                 <doc>Grazing angle between the outgoing beam and the sample surface plane.</doc>
+#             </field>
+#             <field name="incident_energy" type="NX_FLOAT" units="NX_ENERGY" optional="true">
+#                 <doc>Incident photon energy associated with the scan points.</doc>
+#             </field>
+#             <field name="detected_energy" type="NX_NUMBER" units="NX_ENERGY" optional="true">
+#                 <doc>Calibrated photon energy coordinates or bin edges of the detector readout.</doc>
+#             </field>
+#             <field name="time" type="NX_NUMBER" units="NX_TIME" optional="true">
+#                 <doc>Elapsed time of each acquisition relative to the entry start time.</doc>
+#             </field>
+#             <field name="temperature" type="NX_NUMBER" units="NX_TEMPERATURE" optional="true">
+#                 <doc>Link to the sample temperature array when used as a coordinate of the signal.</doc>
+#             </field>
+#             <field name="pressure" type="NX_NUMBER" units="NX_PRESSURE" optional="true">
+#                 <doc>Link to the sample pressure array when used as a coordinate of the signal.</doc>
+#             </field>
+#             <field name="AXISNAME" type="NX_CHAR_OR_NUMBER" nameType="any" optional="true">
+#                 <doc>
+#                     Additional coordinates, such as pixel indices, sample positions or motor
+#                     positions. Include units for physical quantities and specify the reference
+#                     frame where the coordinate depends on one.
+#                 </doc>
+#             </field>
+#         </group>
+#         <group type="NXprocess" minOccurs="0" maxOccurs="unbounded">
+#             <doc>
+#                 Optional processing steps within this measurement. Record the program and version
+#                 using :ref:`NXprocess` fields and use :ref:`NXparameters` for processing settings.
+#                 Each step can reference measured data or the results of an earlier step.
+#             </doc>
+#             <field name="input_data" type="NX_CHAR">
+#                 <doc>
+#                     Provisional reference convention. Store one absolute HDF5 path or an array
+#                     of paths within this file to input datasets or :ref:`NXdata` groups. Refer to
+#                     the actual inputs, including any earlier result used by this step.
+#                 </doc>
+#             </field>
+#             <group name="results" type="NXdata">
+#                 <doc>
+#                     Result of this step. If only coordinates change, link the original signal
+#                     as ``data``. An interpolated or reduced signal uses its own dataset.
+#                 </doc>
+#                 <attribute name="signal" type="NX_CHAR">
+#                     <enumeration>
+#                         <item value="data"/>
+#                     </enumeration>
+#                 </attribute>
+#                 <attribute name="axes" type="NX_CHAR" optional="true"/>
+#                 <attribute name="AXISNAME_indices" type="NX_INT" nameType="partial" optional="true"/>
+#                 <field name="data" type="NX_NUMBER" units="NX_ANY"/>
+#                 <field name="two_theta" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+#                     <doc>Derived scattering angle between the incident and outgoing beam directions.</doc>
+#                 </field>
+#                 <field name="q_norm" type="NX_NUMBER" units="NX_WAVENUMBER" optional="true">
+#                     <doc>Magnitude of the elastic scattering vector.</doc>
+#                 </field>
+#                 <field name="q_parallel" type="NX_NUMBER" units="NX_WAVENUMBER" optional="true">
+#                     <doc>
+#                         Signed projection of the scattering vector along the stated in-plane
+#                         direction of the sample. Record the direction in the process parameters.
+#                     </doc>
+#                 </field>
+#                 <field name="q_perpendicular" type="NX_NUMBER" units="NX_WAVENUMBER" optional="true">
+#                     <doc>
+#                         Signed component along the stated sample surface normal. Record the
+#                         normal and sign convention in the process parameters.
+#                     </doc>
+#                 </field>
+#                 <field name="AXISNAME" type="NX_CHAR_OR_NUMBER" nameType="any" optional="true"/>
+#             </group>
+#         </group>
+#     </group>
+# </definition>
