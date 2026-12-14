@@ -32,10 +32,6 @@
 
         Preserve the original measurement data and store optional processing results in the
         same entry.
-        Use the original measurement view as the entry default when a default is supplied.
-
-        The scattering vector is ``q = k_f - k_i``. Here ``k_i`` is the incident wavevector
-        and ``k_f`` is the outgoing wavevector.
     </doc>
     <group type="NXentry">
         <attribute name="default" type="NX_CHAR" optional="true">
@@ -69,6 +65,17 @@
                 <item value="Energy-dispersive XRD"/>
                 <item value="Resonant XRD"/>
                 <item value="In situ XRD"/>
+            </enumeration>
+        </field>
+        <field name="measurement_geometry" type="NX_CHAR" optional="true">
+            <doc>
+                Broad geometry classification, such as reflection or transmission.
+                Set ``@custom`` to true for other geometries. Use :ref:`NXtransformations`
+                for the detailed instrument geometry.
+            </doc>
+            <enumeration open="true">
+                <item value="reflection"/>
+                <item value="transmission"/>
             </enumeration>
         </field>
         <group name="lab" type="NXcoordinate_system" optional="true">
@@ -107,13 +114,15 @@
             <group type="NXsource" optional="true">
                 <field name="anode_material" type="NX_CHAR" optional="true"/>
                 <group name="distribution" type="NXdata" optional="true">
-                    <doc>Energy or wavelength spectrum at the source.</doc>
+                    <doc>
+                        Spectrum emitted by the source, before filters or monochromators.
+                    </doc>
                 </group>
             </group>
             <group type="NXbeam" optional="true">
                 <doc>
-                    Incident beam at the sample. Prefer the energy or wavelength reported by
-                    the instrument or its export. Conversion to the other quantity is optional.
+                    Beam reaching the sample after any beam optics. Prefer the instrument's
+                    reported energy or wavelength.
                 </doc>
                 <field name="incident_energy" type="NX_FLOAT" units="NX_ENERGY" optional="true">
                     <doc>
@@ -130,7 +139,6 @@
                 <field name="incident_energy_weights" type="NX_NUMBER" units="NX_ENERGY" optional="true">
                     <doc>
                         Relative weights aligned with the simultaneous components in ``incident_energy``.
-                        The unit category follows :ref:`NXbeam`.
                     </doc>
                 </field>
                 <field name="incident_wavelength" type="NX_FLOAT" units="NX_WAVELENGTH" optional="true">
@@ -141,7 +149,10 @@
                 </field>
                 <field name="extent" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
                 <field name="beam_attenuation_factors" type="NX_FLOAT" units="NX_DIMENSIONLESS" optional="true">
-                    <doc>Multiplicative intensity correction factors supplied with the measurement.</doc>
+                    <doc>
+                        Multiplicative intensity correction factors supplied with the measurement,
+                        including known factors applied before export.
+                    </doc>
                 </field>
             </group>
             <group type="NXdetector" minOccurs="0" maxOccurs="unbounded">
@@ -151,28 +162,50 @@
                     pixel or energy dimensions.
                     Use the ``NXdetector`` fields ``start_time`` and ``stop_time`` when individual
                     acquisition intervals are known.
+
+                    Pixel offsets describe the stored image relative to the detector center.
+                    They can span several pixel dimensions. For a regular crop,
+                    ``NXdetector_module/module_offset`` can describe its position.
                 </doc>
                 <field name="data" type="NX_NUMBER" units="NX_ANY" optional="true">
                     <doc>
-                        Acquired values from this detector. Prefer storing the array here and
-                        linking to it from the measurement view. Use counts for the primary raw
-                        signal. If the instrument supplies only a count rate, retain its rate units.
+                        Signal supplied by the detector or export, including any corrections
+                        already applied. Store it here when possible and link it into the
+                        measurement view. Record later corrections under :ref:`NXprocess`.
                     </doc>
                 </field>
                 <field name="count_time" type="NX_NUMBER" units="NX_TIME" optional="true">
                     <doc>Actual counting time for each detector acquisition.</doc>
                 </field>
+                <field name="dead_time" type="NX_FLOAT" units="NX_TIME" optional="true">
+                    <doc>Detector dead time as reported by the instrument.</doc>
+                </field>
+                <field name="live_time" type="NX_FLOAT" units="NX_TIME" optional="true">
+                    <doc>
+                        Time during which the detector can register events. This may vary
+                        by acquisition or detector element.
+                    </doc>
+                </field>
                 <field name="type" type="NX_CHAR" optional="true"/>
                 <field name="layout" type="NX_CHAR" optional="true"/>
-                <field name="pixel_mask" type="NX_INT" optional="true"/>
-                <field name="flatfield_applied" type="NX_BOOLEAN" optional="true"/>
-                <field name="countrate_correction_applied" type="NX_BOOLEAN" optional="true"/>
+                <field name="pixel_mask" type="NX_INT" optional="true">
+                    <doc>Pixel status mask supplied with the measurement, when available.</doc>
+                </field>
+                <field name="flatfield_applied" type="NX_BOOLEAN" optional="true">
+                    <doc>Whether the supplied signal has been flat-field corrected. Omit if unknown.</doc>
+                </field>
+                <field name="countrate_correction_applied" type="NX_BOOLEAN" optional="true">
+                    <doc>Whether the supplied signal was corrected for count rate. Omit if unknown.</doc>
+                </field>
                 <field name="depends_on" type="NX_CHAR" optional="true"/>
                 <field name="distance" type="NX_FLOAT" units="NX_LENGTH" optional="true">
                     <doc>Distance to the previous component, typically the sample, when known.</doc>
                 </field>
                 <field name="x_pixel_size" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
                 <field name="y_pixel_size" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
+                <field name="x_pixel_offset" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
+                <field name="y_pixel_offset" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
+                <field name="z_pixel_offset" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
                 <field name="beam_center_x" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
                 <field name="beam_center_y" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
                 <group type="NXdetector_module" minOccurs="0" maxOccurs="unbounded">
@@ -215,6 +248,8 @@
                 For an axis, use ``axes`` and ``AXISNAME_indices`` as specified by :ref:`NXdata`.
                 Alternate and coupled axes may span the same signal dimension. An irregular scan
                 may use one dimension for a point list and attach several coordinates to it.
+
+                A coordinate may span several signal dimensions.
             </doc>
             <attribute name="signal" type="NX_CHAR">
                 <enumeration>
@@ -224,7 +259,10 @@
             <attribute name="axes" type="NX_CHAR" optional="true"/>
             <attribute name="AXISNAME_indices" type="NX_INT" nameType="partial" optional="true"/>
             <field name="data" type="NX_NUMBER" units="NX_ANY">
-                <doc>Measured diffraction signal of variable rank.</doc>
+                <doc>
+                    Measured signal of variable rank. Prefer counts when available, but
+                    preserve the supplied values and units. Use ``@long_name`` to describe the signal.
+                </doc>
             </field>
             <field name="two_theta" type="NX_NUMBER" units="NX_ANGLE" optional="true">
                 <doc>
@@ -306,8 +344,8 @@
             </field>
             <group name="results" type="NXdata">
                 <doc>
-                    Result of this step. If only coordinates change, link the original signal
-                    as ``data``. Store corrected signals in new datasets and preserve the original.
+                    Result of this process. Link unchanged signals and coordinates from the input.
+                    Store corrected signals in new datasets and preserve the original.
                     When resampling onto a regular q grid, store the resampled signal in a separate
                     process step with its own dataset and grid axes.
                 </doc>
@@ -320,7 +358,46 @@
                 <attribute name="AXISNAME_indices" type="NX_INT" nameType="partial" optional="true"/>
                 <field name="data" type="NX_NUMBER" units="NX_ANY"/>
                 <field name="two_theta" type="NX_NUMBER" units="NX_ANGLE" optional="true">
-                    <doc>Derived scattering angle between the incident and outgoing beam directions.</doc>
+                    <doc>Scattering angle between the incident and outgoing beam directions.</doc>
+                </field>
+                <field name="omega" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+                    <doc>Goniometer angle of the sample rocking axis.</doc>
+                </field>
+                <field name="chi" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+                    <doc>Goniometer angle of the sample tilt axis conventionally called chi.</doc>
+                </field>
+                <field name="phi" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+                    <doc>Goniometer angle of the sample azimuth axis conventionally called phi.</doc>
+                </field>
+                <field name="incident_angle" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+                    <doc>Grazing angle between the incident beam and the sample surface plane.</doc>
+                </field>
+                <field name="exit_angle" type="NX_NUMBER" units="NX_ANGLE" optional="true">
+                    <doc>Grazing angle between the outgoing beam and the sample surface plane.</doc>
+                </field>
+                <field name="incident_energy" type="NX_FLOAT" units="NX_ENERGY" optional="true">
+                    <doc>Incident photon energy associated with the scan points.</doc>
+                </field>
+                <field name="detected_energy" type="NX_NUMBER" units="NX_ENERGY" optional="true">
+                    <doc>Calibrated photon energy coordinates or bin edges of the detector readout.</doc>
+                </field>
+                <field name="time" type="NX_NUMBER" units="NX_TIME" optional="true">
+                    <doc>Elapsed time of each acquisition relative to the entry start time.</doc>
+                </field>
+                <field name="temperature" type="NX_NUMBER" units="NX_TEMPERATURE" optional="true">
+                    <doc>Sample temperature associated with the result.</doc>
+                </field>
+                <field name="pressure" type="NX_NUMBER" units="NX_PRESSURE" optional="true">
+                    <doc>Sample pressure associated with the result.</doc>
+                </field>
+                <field name="sample_x" type="NX_FLOAT" units="NX_LENGTH" optional="true">
+                    <doc>Measurement position along the x axis of the sample frame.</doc>
+                </field>
+                <field name="sample_y" type="NX_FLOAT" units="NX_LENGTH" optional="true">
+                    <doc>Measurement position along the y axis of the sample frame.</doc>
+                </field>
+                <field name="sample_z" type="NX_FLOAT" units="NX_LENGTH" optional="true">
+                    <doc>Measurement position along the z axis of the sample frame.</doc>
                 </field>
                 <field name="q_x" type="NX_NUMBER" units="NX_WAVENUMBER" optional="true">
                     <doc>Component of q along the in-plane reference direction.</doc>
