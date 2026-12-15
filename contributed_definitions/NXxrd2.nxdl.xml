@@ -34,7 +34,7 @@
         same entry.
     </doc>
     <group type="NXentry">
-        <attribute name="default" type="NX_CHAR" optional="true">
+        <attribute name="default" type="NX_CHAR" recommended="true">
             <doc>Name of the child :ref:`NXdata` group that provides the primary measurement view.</doc>
         </attribute>
         <field name="definition" type="NX_CHAR">
@@ -43,10 +43,10 @@
                 <item value="NXxrd2"/>
             </enumeration>
         </field>
-        <field name="start_time" type="NX_DATE_TIME" optional="true">
+        <field name="start_time" type="NX_DATE_TIME">
             <doc>Start of the measurement and time origin for the elapsed time axis.</doc>
         </field>
-        <field name="method" type="NX_CHAR" optional="true">
+        <field name="method" type="NX_CHAR" recommended="true">
             <doc>
                 Primary measurement method. This provisional vocabulary is open to additional
                 methods. Set ``@custom`` to true when using a label outside the enumeration.
@@ -67,7 +67,7 @@
                 <item value="In situ XRD"/>
             </enumeration>
         </field>
-        <field name="measurement_geometry" type="NX_CHAR" optional="true">
+        <field name="measurement_geometry" type="NX_CHAR" recommended="true">
             <doc>
                 Broad geometry classification, such as reflection or transmission.
                 Set ``@custom`` to true for other geometries. Use :ref:`NXtransformations`
@@ -92,7 +92,7 @@
                 Use ``x_direction`` to describe the in-plane reference direction when known.
             </doc>
         </group>
-        <group type="NXinstrument" optional="true">
+        <group type="NXinstrument">
             <doc>
                 Record known beamline components using their respective NeXus classes. The class
                 and an optional component description are sufficient for a basic inventory.
@@ -111,7 +111,8 @@
                     ``offset_units`` for spatial offsets. Link measured axes shared with :ref:`NXdata`.
                 </doc>
             </group>
-            <group type="NXsource" optional="true">
+            <group type="NXsource" recommended="true">
+                <field name="type" recommended="true"/>
                 <field name="anode_material" type="NX_CHAR" optional="true"/>
                 <group name="distribution" type="NXdata" optional="true">
                     <doc>
@@ -119,7 +120,7 @@
                     </doc>
                 </group>
             </group>
-            <group type="NXbeam" optional="true">
+            <group type="NXbeam" recommended="true">
                 <doc>
                     Beam reaching the sample after any beam optics. Prefer the instrument's
                     reported energy or wavelength.
@@ -155,7 +156,7 @@
                     </doc>
                 </field>
             </group>
-            <group type="NXdetector" minOccurs="0" maxOccurs="unbounded">
+            <group type="NXdetector" minOccurs="0" maxOccurs="unbounded" recommended="true">
                 <doc>
                     Describe each contributing detector separately. For a detector with several
                     readout dimensions, follow the order from slow scan dimensions to fast
@@ -167,14 +168,14 @@
                     They can span several pixel dimensions. For a regular crop,
                     ``NXdetector_module/module_offset`` can describe its position.
                 </doc>
-                <field name="data" type="NX_NUMBER" units="NX_ANY" optional="true">
+                <field name="data" type="NX_NUMBER" units="NX_ANY" recommended="true">
                     <doc>
                         Signal supplied by the detector or export, including any corrections
                         already applied. Store it here when possible and link it into the
                         measurement view. Record later corrections under :ref:`NXprocess`.
                     </doc>
                 </field>
-                <field name="count_time" type="NX_NUMBER" units="NX_TIME" optional="true">
+                <field name="count_time" type="NX_NUMBER" units="NX_TIME" recommended="true">
                     <doc>Actual counting time for each detector acquisition.</doc>
                 </field>
                 <field name="dead_time" type="NX_FLOAT" units="NX_TIME" optional="true">
@@ -187,7 +188,7 @@
                     </doc>
                 </field>
                 <field name="type" type="NX_CHAR" optional="true"/>
-                <field name="layout" type="NX_CHAR" optional="true"/>
+                <field name="layout" type="NX_CHAR" recommended="true"/>
                 <field name="pixel_mask" type="NX_INT" optional="true">
                     <doc>Pixel status mask supplied with the measurement, when available.</doc>
                 </field>
@@ -218,12 +219,13 @@
                 </group>
             </group>
         </group>
-        <group type="NXsample" optional="true">
+        <group type="NXsample" recommended="true">
             <doc>
                 Sample and its experimental conditions. Use the existing sample environment and
                 log groups for quantities recorded independently of the detector acquisition.
             </doc>
             <field name="depends_on" type="NX_CHAR" optional="true"/>
+            <field name="name" recommended="true"/>
             <field name="chemical_formula" type="NX_CHAR" optional="true"/>
             <field name="temperature" type="NX_FLOAT" units="NX_TEMPERATURE" optional="true">
                 <doc>Sample temperature as a constant value or an array aligned with the acquisition.</doc>
@@ -256,7 +258,7 @@
                     <item value="data"/>
                 </enumeration>
             </attribute>
-            <attribute name="axes" type="NX_CHAR" optional="true"/>
+            <attribute name="axes" type="NX_CHAR" recommended="true"/>
             <attribute name="AXISNAME_indices" type="NX_INT" nameType="partial" optional="true"/>
             <field name="data" type="NX_NUMBER" units="NX_ANY">
                 <doc>
@@ -354,7 +356,7 @@
                         <item value="data"/>
                     </enumeration>
                 </attribute>
-                <attribute name="axes" type="NX_CHAR" optional="true"/>
+                <attribute name="axes" type="NX_CHAR" recommended="true"/>
                 <attribute name="AXISNAME_indices" type="NX_INT" nameType="partial" optional="true"/>
                 <field name="data" type="NX_NUMBER" units="NX_ANY"/>
                 <field name="two_theta" type="NX_NUMBER" units="NX_ANGLE" optional="true">
