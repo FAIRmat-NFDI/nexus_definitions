@@ -148,7 +148,13 @@ NXxrd(NXentry):
           \unit: NX_TIME
           \exists: recommended
           \doc: |
-            Actual counting time for each detector acquisition.
+            Actual counting time elapsed during each detector acquisition.
+        preset_count_time(NX_NUMBER):
+          \unit: NX_TIME
+          \exists: optional
+          \doc: |
+            Configured counting time for each detector acquisition.
+            May be recorded on its own when the actual counting time is unknown.
         dead_time(NX_FLOAT):
           \unit: NX_TIME
           \exists: optional
@@ -492,7 +498,7 @@ NXxrd(NXentry):
           \exists: optional
 
 # ++++++++++++++++++++++++++++++++++ SHA HASH ++++++++++++++++++++++++++++++++++
-# 1fdefa319efd1bef14b0c050f1d136e3935933a644db9f5324000191d2f7c403
+# a4c1d6f355700575e2845f715b290c41df7001f03e3f930a5cd0939e0bd712a8
 # <?xml version="1.0" encoding="UTF-8"?>
 # <?xml-stylesheet type="text/xsl" href="nxdlformat.xsl" ?>
 # <!--
@@ -674,7 +680,14 @@ NXxrd(NXentry):
 #                     </doc>
 #                 </field>
 #                 <field name="count_time" type="NX_NUMBER" units="NX_TIME" recommended="true">
-#                     <doc>Actual counting time for each detector acquisition.</doc>
+#                     <doc>Actual counting time elapsed during each detector acquisition.</doc>
+#                 </field>
+#                 <!-- Check more measurement files to see whether both fields are useful. -->
+#                 <field name="preset_count_time" type="NX_NUMBER" units="NX_TIME" optional="true">
+#                     <doc>
+#                         Configured counting time for each detector acquisition.
+#                         May be recorded on its own when the actual counting time is unknown.
+#                     </doc>
 #                 </field>
 #                 <field name="dead_time" type="NX_FLOAT" units="NX_TIME" optional="true">
 #                     <doc>Detector dead time as reported by the instrument.</doc>
