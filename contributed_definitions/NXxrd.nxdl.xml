@@ -84,11 +84,27 @@
         </field>
         <group name="lab_coordinate_system" type="NXcoordinate_system" optional="true">
             <doc>
-                Right-handed XRD laboratory frame with x along the incident beam and z up
-                for a horizontal beam. Positive rotations follow the right-hand rule.
-                For a horizontal beam, use ``depends_on = "."`` and set ``x = [0, 0, 1]``,
-                ``y = [1, 0, 0]`` and ``z = [0, 1, 0]`` in the NeXus (McStas) frame.
+                Right-handed XRD laboratory coordinate system. For a horizontal incident
+                beam, x points along the beam and z points up. With ``depends_on = "."``,
+                the basis vectors are expressed in the NeXus (McStas) coordinate system.
+                Positive rotations follow the right-hand rule. Other orientations are
+                described by ``depends_on`` and :ref:`NXtransformations`.
             </doc>
+            <field name="x" type="NX_NUMBER">
+                <enumeration>
+                    <item value="[0, 0, 1]"/>
+                </enumeration>
+            </field>
+            <field name="y" type="NX_NUMBER">
+                <enumeration>
+                    <item value="[1, 0, 0]"/>
+                </enumeration>
+            </field>
+            <field name="z" type="NX_NUMBER">
+                <enumeration>
+                    <item value="[0, 1, 0]"/>
+                </enumeration>
+            </field>
         </group>
         <group name="sample_frame" type="NXcoordinate_system" optional="true">
             <doc>
@@ -174,13 +190,19 @@
                     They can span several pixel dimensions. For a regular crop,
                     :ref:`module_offset &lt;/NXdetector_module/module_offset-field&gt;` can describe its position.
                 </doc>
-                <field name="data" type="NX_NUMBER" units="NX_ANY" recommended="true">
+                <group name="detector_data" type="NXdata" recommended="true">
                     <doc>
                         Signal supplied by the detector or export, including any corrections
-                        already applied. Store it here when possible and link it into the
-                        measurement view. Record later corrections under :ref:`NXprocess`.
+                        already applied. The signal and its coordinates may be linked into the
+                        main :ref:`NXdata` group. Record subsequent processing steps under :ref:`NXprocess`.
                     </doc>
-                </field>
+                    <attribute name="signal" type="NX_CHAR">
+                        <enumeration>
+                            <item value="intensity"/>
+                        </enumeration>
+                    </attribute>
+                    <field name="intensity" type="NX_NUMBER" units="NX_ANY"/>
+                </group>
                 <field name="count_time" type="NX_NUMBER" units="NX_TIME" recommended="true">
                     <doc>Actual counting time elapsed during each detector acquisition.</doc>
                 </field>
