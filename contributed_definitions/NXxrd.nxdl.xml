@@ -27,11 +27,11 @@
     name="NXxrd" extends="NXentry" type="group" category="application">
     <doc>
         X-ray diffraction measurements with point, linear, area or energy-resolving detectors.
-        Store one measurement per entry. A measurement can contain angular, energy or combined
-        scans, a series of frames or multiple detector signals.
+        Each entry is intended to represent a single measurement, which may include angular,
+        energy or combined scans, a series of frames or multiple detector signals.
 
-        Preserve the original measurement data and store optional processing results in the
-        same entry.
+        The original measurement data should be preserved. Processing results may be stored
+        alongside the measurement data within the same entry.
     </doc>
     <group type="NXentry">
         <attribute name="default" type="NX_CHAR" recommended="true">
@@ -46,6 +46,7 @@
         <field name="start_time" type="NX_DATE_TIME">
             <doc>Start of the measurement and time origin for the elapsed time axis.</doc>
         </field>
+        <field name="end_time" recommended="true"/>
         <field name="method" type="NX_CHAR" recommended="true">
             <doc>
                 Primary measurement method. This provisional vocabulary is open to additional
@@ -70,18 +71,18 @@
                 <item value="In situ XRD"/>
             </enumeration>
         </field>
-        <field name="measurement_geometry" type="NX_CHAR" recommended="true">
+        <field name="measurement_mode" type="NX_CHAR" recommended="true">
             <doc>
-                Broad geometry classification, such as reflection or transmission.
-                Set ``@custom`` to true for other geometries. Use :ref:`NXtransformations`
-                for the detailed instrument geometry.
+                Measurement mode, such as reflection or transmission.
+                Set ``@custom`` to true for other geometries. Use :ref:`NXcoordinate_system`
+                and :ref:`NXtransformations` for the detailed instrument geometry.
             </doc>
             <enumeration open="true">
                 <item value="reflection"/>
                 <item value="transmission"/>
             </enumeration>
         </field>
-        <group name="lab" type="NXcoordinate_system" optional="true">
+        <group name="lab_coordinate_system" type="NXcoordinate_system" optional="true">
             <doc>
                 Right-handed XRD laboratory frame with x along the incident beam and z up
                 for a horizontal beam. Positive rotations follow the right-hand rule.
@@ -97,21 +98,26 @@
         </group>
         <group type="NXinstrument">
             <doc>
-                Record known beamline components using their respective NeXus classes. The class
-                and an optional component description are sufficient for a basic inventory.
+                Instrument components are described in their respective NeXus groups.
+                Where available, additional metadata describing the properties and configuration
+                of each component should be provided to facilitate the interpretation and reuse
+                of the measurement data.
             </doc>
             <group name="transformations" type="NXtransformations" optional="true">
                 <doc>
-                    Shared goniometer transformation chains. Use freely named rotation and
-                    translation axes and record their mechanical order with ``depends_on``.
-                    Use a scalar for a fixed position and an array for positions varying with
-                    acquisition. Include additional alignment axes when known. A chain described
-                    in the XRD laboratory frame refers to ``lab`` at its base. Point each component's
-                    ``depends_on`` field to the last transformation that acts on it, using its
-                    path in the ``transformations`` group.
+                    Shared goniometer transformation chains with freely named rotation and
+                    translation axes. The dependencies between the diffractometer axes are
+                    described by ``depends_on``, which also defines the order of transformations.
+                    Transformation values may be stored as scalars for constant axis positions
+                    or as arrays for positions varying during the measurement.
+                    Include additional alignment axes when known. A chain described in the XRD
+                    laboratory frame refers to ``lab_coordinate_system`` at its base. Point each
+                    component's ``depends_on`` field to the last transformation that acts on it,
+                    using its path in the ``transformations`` group.
 
                     Express angular corrections as angles and reserve ``offset`` and
-                    ``offset_units`` for spatial offsets. Link measured axes shared with :ref:`NXdata`.
+                    ``offset_units`` for spatial offsets. Transformation values used as measurement
+                    coordinates may be linked into the corresponding :ref:`NXdata` group.
                 </doc>
             </group>
             <group type="NXsource" recommended="true">
@@ -119,11 +125,13 @@
                 <field name="anode_material" type="NX_CHAR" optional="true"/>
                 <group name="distribution" type="NXdata" optional="true">
                     <doc>
-                        Spectrum emitted by the source, before filters or monochromators.
+                        Spectrum emitted by the source before filters or monochromators.
+                        A one-dimensional spectrum contains an array of spectral intensities
+                        and the corresponding energy or wavelength coordinates.
                     </doc>
                 </group>
             </group>
-            <group type="NXbeam" recommended="true">
+            <group type="NXbeam">
                 <doc>
                     Beam reaching the sample after any beam optics. Prefer the instrument's
                     reported energy or wavelength.
@@ -132,7 +140,8 @@
                     <doc>
                         Incident photon energy at the sample. Use a scalar for a fixed energy.
                         For an energy scan, store the energy at each acquisition point and link
-                        the array as the ``incident_energy`` axis in the measurement view.
+                        the array as the ``incident_energy`` axis in the corresponding
+                        :ref:`NXdata` group.
                         For simultaneous components such as K-alpha 1 and K-alpha 2, store the
                         component energies and their weights, when available. Component energies
                         do not form a scan axis.
@@ -151,7 +160,6 @@
                 <field name="incident_wavelength_weights" type="NX_FLOAT" optional="true">
                     <doc>Relative weights of the simultaneous components in ``incident_wavelength``.</doc>
                 </field>
-                <field name="extent" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
                 <field name="beam_attenuation_factors" type="NX_FLOAT" units="NX_DIMENSIONLESS" optional="true">
                     <doc>
                         Multiplicative intensity correction factors supplied with the measurement,
@@ -159,17 +167,18 @@
                     </doc>
                 </field>
             </group>
-            <group type="NXdetector" minOccurs="0" maxOccurs="unbounded" recommended="true">
+            <group type="NXdetector" recommended="true">
                 <doc>
                     Describe each contributing detector separately. For a detector with several
                     readout dimensions, follow the order from slow scan dimensions to fast
                     pixel or energy dimensions.
-                    Use the ``NXdetector`` fields ``start_time`` and ``stop_time`` when individual
-                    acquisition intervals are known.
+                    When individual acquisition intervals are known, they can be recorded in
+                    :ref:`start_time &lt;/NXdetector/start_time-field&gt;` and
+                    :ref:`stop_time &lt;/NXdetector/stop_time-field&gt;`.
 
                     Pixel offsets describe the stored image relative to the detector center.
                     They can span several pixel dimensions. For a regular crop,
-                    ``NXdetector_module/module_offset`` can describe its position.
+                    :ref:`module_offset &lt;/NXdetector_module/module_offset-field&gt;` can describe its position.
                 </doc>
                 <field name="data" type="NX_NUMBER" units="NX_ANY" recommended="true">
                     <doc>
@@ -197,7 +206,6 @@
                         by acquisition or detector element.
                     </doc>
                 </field>
-                <field name="type" type="NX_CHAR" optional="true"/>
                 <field name="layout" type="NX_CHAR" recommended="true"/>
                 <field name="pixel_mask" type="NX_INT" optional="true">
                     <doc>Pixel status mask supplied with the measurement, when available.</doc>
@@ -219,12 +227,13 @@
                 <field name="z_pixel_offset" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
                 <field name="beam_center_x" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
                 <field name="beam_center_y" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
-                <group type="NXdetector_module" minOccurs="0" maxOccurs="unbounded">
+                <group type="NXdetector_module" optional="true">
                     <doc>
                         Calibrated module geometry. Use ``data_origin`` and ``data_size`` for the
-                        module's location and pixel counts in the detector array. Use ``module_offset``
-                        and the applicable ``fast_pixel_direction`` and ``slow_pixel_direction``
-                        for its position and pixel directions.
+                        module's location and pixel counts in the detector array. The
+                        :ref:`module_offset &lt;/NXdetector_module/module_offset-field&gt;` and the applicable
+                        ``fast_pixel_direction`` and ``slow_pixel_direction`` describe its position
+                        and pixel directions.
                     </doc>
                 </group>
             </group>
@@ -236,12 +245,19 @@
             </doc>
             <field name="depends_on" type="NX_CHAR" optional="true"/>
             <field name="name" recommended="true"/>
-            <field name="chemical_formula" type="NX_CHAR" optional="true"/>
             <field name="temperature" type="NX_FLOAT" units="NX_TEMPERATURE" optional="true">
-                <doc>Sample temperature as a constant value or an array aligned with the acquisition.</doc>
+                <doc>
+                    Sample temperature may be stored as a scalar for constant conditions or
+                    as an array associated with the acquisition points. For a series of N
+                    measurements at different temperatures, the array contains N temperature values.
+                </doc>
             </field>
             <field name="pressure" type="NX_FLOAT" units="NX_PRESSURE" optional="true">
-                <doc>Sample pressure as a constant value or an array aligned with the acquisition.</doc>
+                <doc>
+                    Sample pressure may be stored as a scalar for constant conditions or
+                    as an array associated with the acquisition points. For a series of N
+                    measurements at different pressures, the array contains N pressure values.
+                </doc>
             </field>
         </group>
         <group type="NXmonitor" optional="true">
@@ -250,7 +266,7 @@
                 and ``integral`` for the measured monitor counts, when available.
             </doc>
         </group>
-        <group type="NXdata" minOccurs="1" maxOccurs="unbounded">
+        <group type="NXdata">
             <doc>
                 A view of the original measurement. Additional groups may describe different
                 detectors with independent signals or axes. Store shared datasets once and link
@@ -272,7 +288,7 @@
                     <item value="intensity"/>
                 </enumeration>
             </attribute>
-            <attribute name="axes" type="NX_CHAR" recommended="true"/>
+            <attribute name="axes" type="NX_CHAR"/>
             <attribute name="AXISNAME_indices" type="NX_INT" nameType="partial" optional="true"/>
             <field name="intensity" type="NX_NUMBER" units="NX_ANY">
                 <doc>
@@ -311,10 +327,16 @@
                 <doc>Elapsed time of each acquisition relative to the entry start time.</doc>
             </field>
             <field name="temperature" type="NX_NUMBER" units="NX_TEMPERATURE" optional="true">
-                <doc>Link to the sample temperature array when used as a coordinate of the signal.</doc>
+                <doc>
+                    The :ref:`NXsample/temperature &lt;/NXsample/temperature-field&gt;` array can be linked
+                    here when its values serve as coordinates of the signal.
+                </doc>
             </field>
             <field name="pressure" type="NX_NUMBER" units="NX_PRESSURE" optional="true">
-                <doc>Link to the sample pressure array when used as a coordinate of the signal.</doc>
+                <doc>
+                    The :ref:`NXsample/pressure &lt;/NXsample/pressure-field&gt;` array can be linked
+                    here when its values serve as coordinates of the signal.
+                </doc>
             </field>
             <field name="sample_x" type="NX_FLOAT" units="NX_LENGTH" optional="true">
                 <doc>Measurement position along the x axis of the sample frame.</doc>
@@ -345,7 +367,7 @@
                 </doc>
             </field>
         </group>
-        <group type="NXprocess" minOccurs="0" maxOccurs="unbounded">
+        <group type="NXprocess" optional="true">
             <doc>
                 Optional processing steps within this measurement. Record the program and version
                 using :ref:`NXprocess` fields and use :ref:`NXparameters` for processing settings.
@@ -353,15 +375,16 @@
             </doc>
             <field name="input_data" type="NX_CHAR">
                 <doc>
-                    Provisional reference convention. Store one absolute HDF5 path or an array
-                    of paths within this file to input datasets or :ref:`NXdata` groups. Refer to
-                    the actual inputs, including any earlier result used by this step.
+                    Inputs to this step as one absolute HDF5 path or an array of paths to
+                    datasets or :ref:`NXdata` groups in the same file. For example,
+                    ``/entry/scan/intensity`` refers to measured data and
+                    ``/entry/normalization/results/intensity`` to the result of an earlier step.
                 </doc>
             </field>
             <group name="results" type="NXdata">
                 <doc>
-                    Result of this process. Link unchanged signals and coordinates from the input.
-                    Store corrected signals in new datasets and preserve the original.
+                    Corrected signal values are stored in a new dataset named ``intensity``
+                    in this group. Unchanged signals and coordinates can be linked from the input.
                     When resampling onto a regular q grid, store the resampled signal in a separate
                     process step with its own dataset and grid axes.
                 </doc>
@@ -370,7 +393,7 @@
                         <item value="intensity"/>
                     </enumeration>
                 </attribute>
-                <attribute name="axes" type="NX_CHAR" recommended="true"/>
+                <attribute name="axes" type="NX_CHAR"/>
                 <attribute name="AXISNAME_indices" type="NX_INT" nameType="partial" optional="true"/>
                 <field name="intensity" type="NX_NUMBER" units="NX_ANY"/>
                 <field name="two_theta" type="NX_NUMBER" units="NX_ANGLE" optional="true">
