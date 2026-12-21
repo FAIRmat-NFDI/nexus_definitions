@@ -135,8 +135,10 @@
                 <doc>
                     Beam reaching the sample after any beam optics. Prefer the instrument's
                     reported energy or wavelength.
+                    The incident photon energy or wavelength should be provided where known.
+                    Providing both is not necessary.
                 </doc>
-                <field name="incident_energy" type="NX_FLOAT" units="NX_ENERGY" optional="true">
+                <field name="incident_energy" type="NX_FLOAT" units="NX_ENERGY" recommended="true">
                     <doc>
                         Incident photon energy at the sample. Use a scalar for a fixed energy.
                         For an energy scan, store the energy at each acquisition point and link
@@ -149,16 +151,8 @@
                 </field>
                 <!-- NXbeam assigns NX_ENERGY to energy weights but specifies no unit category
                      for wavelength weights, although both describe relative weights. -->
-                <field name="incident_energy_weights" type="NX_NUMBER" units="NX_ENERGY" optional="true">
-                    <doc>
-                        Relative weights aligned with the simultaneous components in ``incident_energy``.
-                    </doc>
-                </field>
-                <field name="incident_wavelength" type="NX_FLOAT" units="NX_WAVELENGTH" optional="true">
+                <field name="incident_wavelength" type="NX_FLOAT" units="NX_WAVELENGTH" recommended="true">
                     <doc>Wavelength of the incident beam at the sample, when supplied by the measurement.</doc>
-                </field>
-                <field name="incident_wavelength_weights" type="NX_FLOAT" optional="true">
-                    <doc>Relative weights of the simultaneous components in ``incident_wavelength``.</doc>
                 </field>
                 <field name="beam_attenuation_factors" type="NX_FLOAT" units="NX_DIMENSIONLESS" optional="true">
                     <doc>
@@ -167,7 +161,7 @@
                     </doc>
                 </field>
             </group>
-            <group type="NXdetector" recommended="true">
+            <group type="NXdetector">
                 <doc>
                     Describe each contributing detector separately. For a detector with several
                     readout dimensions, follow the order from slow scan dimensions to fast
@@ -197,9 +191,6 @@
                         May be recorded on its own when the actual counting time is unknown.
                     </doc>
                 </field>
-                <field name="dead_time" type="NX_FLOAT" units="NX_TIME" optional="true">
-                    <doc>Detector dead time as reported by the instrument.</doc>
-                </field>
                 <field name="live_time" type="NX_FLOAT" units="NX_TIME" optional="true">
                     <doc>
                         Time during which the detector can register events. This may vary
@@ -207,35 +198,6 @@
                     </doc>
                 </field>
                 <field name="layout" type="NX_CHAR" recommended="true"/>
-                <field name="pixel_mask" type="NX_INT" optional="true">
-                    <doc>Pixel status mask supplied with the measurement, when available.</doc>
-                </field>
-                <field name="flatfield_applied" type="NX_BOOLEAN" optional="true">
-                    <doc>Whether the supplied signal has been flat-field corrected. Omit if unknown.</doc>
-                </field>
-                <field name="countrate_correction_applied" type="NX_BOOLEAN" optional="true">
-                    <doc>Whether the supplied signal was corrected for count rate. Omit if unknown.</doc>
-                </field>
-                <field name="depends_on" type="NX_CHAR" optional="true"/>
-                <field name="distance" type="NX_FLOAT" units="NX_LENGTH" optional="true">
-                    <doc>Distance to the previous component, typically the sample, when known.</doc>
-                </field>
-                <field name="x_pixel_size" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
-                <field name="y_pixel_size" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
-                <field name="x_pixel_offset" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
-                <field name="y_pixel_offset" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
-                <field name="z_pixel_offset" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
-                <field name="beam_center_x" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
-                <field name="beam_center_y" type="NX_FLOAT" units="NX_LENGTH" optional="true"/>
-                <group type="NXdetector_module" optional="true">
-                    <doc>
-                        Calibrated module geometry. Use ``data_origin`` and ``data_size`` for the
-                        module's location and pixel counts in the detector array. The
-                        :ref:`module_offset &lt;/NXdetector_module/module_offset-field&gt;` and the applicable
-                        ``fast_pixel_direction`` and ``slow_pixel_direction`` describe its position
-                        and pixel directions.
-                    </doc>
-                </group>
             </group>
         </group>
         <group type="NXsample" recommended="true">
